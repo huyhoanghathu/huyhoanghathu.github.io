@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tạo link mời từng khách</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3ede2;color:#4b3f35;font:17px/1.55 "Helvetica Neue",Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:32px 16px 64px}
+h1{font:500 34px/1.15 Georgia,serif;color:#55543a;margin:0 0 6px}
+h2{font:500 22px Georgia,serif;margin:32px 0 10px}
+p{margin:0 0 14px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cdbfa5;border-radius:8px;background:#fffdf8;color:inherit}
+textarea{min-height:170px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.warn{background:#f6dfd9;border-radius:8px;padding:10px 14px}
+button,.open{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border:1px solid #6e6d4c;border-radius:999px;background:none;color:#55543a;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.main{background:#6e6d4c;color:#fff}
+li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1px solid #dccfb8}
+li b{flex:1 1 220px}
+small{font-weight:400;color:#75695a}
+ul{list-style:none;margin:0;padding:0}
+@media(max-width:600px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tạo link mời từng khách</h1>
+  <p>Mỗi dòng gõ một khách, đúng cách gọi muốn hiện trên thiệp. Link tự hiện ở dưới.</p>
+  <p class="warn" id="warn" hidden>Trang đang chạy thử trên máy, nên link dưới đây chỉ mở được trên máy này. Khi thiệp đã lên mạng, dán link thiệp vào ô đầu tiên để có link gửi khách.</p>
+  <label for="base">Link thiệp</label>
+  <input id="base" type="url">
+  <div class="two">
+    <div><label for="gai">Khách nhà gái</label><textarea id="gai" placeholder="Cô Lan và gia đình&#10;Anh Minh & Chị Hà"></textarea></div>
+    <div><label for="trai">Khách nhà trai</label><textarea id="trai" placeholder="Bác Tuấn&#10;Bạn Ngọc"></textarea></div>
+  </div>
+  <h2 id="count"></h2>
+  <p id="all-box" hidden><button class="main" id="all" type="button">Sao chép cả danh sách (dán được vào Google Sheet)</button></p>
+  <ul id="out"></ul>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const here = location.href.replace(/[^/]*([?#].*)?$/, "");
+  const store = { get: (k) => { try { return localStorage.getItem("thiep-" + k); } catch (_) { return null; } },
+                  set: (k, v) => { try { localStorage.setItem("thiep-" + k, v); } catch (_) {} } };
+  const local = /^(localhost|127\.|\[?::1)/.test(location.hostname) || location.protocol === "file:";
+  $("base").value = (local && store.get("base")) || here;
+  $("gai").value = store.get("gai") || "";
+  $("trai").value = store.get("trai") || "";
+
+  const copy = async (btn, text) => {
+    const old = btn.dataset.t || (btn.dataset.t = btn.textContent);
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Đã sao chép"; }
+    catch (_) { prompt("Sao chép đoạn này:", text); }
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  };
+  let rows = [];
+  const draw = () => {
+    ["base", "gai", "trai"].forEach((k) => store.set(k, $(k).value));
+    const base = $("base").value.trim().replace(/[?#].*$/, "");
+    $("warn").hidden = !/localhost|127\.|^file:/.test(base);
+    rows = ["gai", "trai"].flatMap((ben) => $(ben).value.split("\n").map((s) => s.trim()).filter(Boolean)
+      .map((name) => ({ name, ben, link: base + "?to=" + encodeURIComponent(name) + "&ben=" + ben })));
+    $("count").textContent = rows.length ? rows.length + " link mời" : "Chưa có khách nào";
+    $("all-box").hidden = !rows.length;
+    $("out").replaceChildren(...rows.map((r) => {
+      const li = document.createElement("li");
+      const b = document.createElement("b");
+      const s = document.createElement("small");
+      s.textContent = r.ben === "gai" ? " · nhà gái" : " · nhà trai";
+      b.append(r.name, s);
+      const a = document.createElement("a");
+      a.className = "open"; a.href = r.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Xem thử";
+      const c1 = document.createElement("button");
+      c1.type = "button"; c1.textContent = "Sao chép link"; c1.onclick = () => copy(c1, r.link);
+      const c2 = document.createElement("button");
+      c2.type = "button"; c2.className = "main"; c2.textContent = "Sao chép lời mời";
+      c2.onclick = () => copy(c2, "Thân mời " + r.name + " đến dự lễ cưới của Hà Thu & Huy Hoàng.\nThiệp mời: " + r.link);
+      li.append(b, a, c1, c2);
+      return li;
+    }));
+  };
+  $("all").onclick = () => copy($("all"), rows.map((r) => [r.name, r.ben === "gai" ? "Nhà gái" : "Nhà trai", r.link].join("\t")).join("\n"));
+  ["base", "gai", "trai"].forEach((k) => $(k).addEventListener("input", draw));
+  draw();
+}
+</script>
+</body>
+</html>
