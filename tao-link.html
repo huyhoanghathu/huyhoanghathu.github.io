@@ -79,7 +79,7 @@ ul{list-style:none;margin:0;padding:0}
       c1.type = "button"; c1.textContent = "Sao chép link"; c1.onclick = () => copy(c1, r.link);
       const c2 = document.createElement("button");
       c2.type = "button"; c2.className = "main"; c2.textContent = "Sao chép lời mời";
-      c2.onclick = () => copy(c2, "Thân mời " + r.name + " đến dự lễ cưới của Hà Thu & Huy Hoàng.\nThiệp mời: " + r.link);
+      c2.onclick = () => copy(c2, "Thân mời " + r.name + " đến dự lễ cưới của " + (r.ben === "trai" ? "Huy Hoàng & Hà Thu" : "Hà Thu & Huy Hoàng") + ".\nThiệp mời: " + r.link);
       li.append(b, a, c1, c2);
       return li;
     }));
