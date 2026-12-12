@@ -29,21 +29,31 @@
   const so = (params.get("so") || "").replace(/\D/g, ""); // số phân biệt khách trùng tên, chỉ ghi vào Sheet
   // {bạn} trong câu chữ đổi thành tên khách, không có tên thì giữ chữ gốc
   const toGuest = (t) => t.replace(/\{([^}]+)\}/g, (_, w) => guest || w);
+  // Thiệp nhà trai: tên chú rể đứng trước. Còn lại: tên cô dâu đứng trước
+  const groomFirst = side === "trai";
+  const couple = groomFirst ? [C.groom.name, C.bride.name] : [C.bride.name, C.groom.name];
+  if (groomFirst) {
+    document.body.classList.add("groom-first");
+    document.querySelectorAll(".names").forEach((n) => n.append(n.querySelector(".n-thu")));
+    $("doi-ta").src = "hoatiet/doi-ta-trai.jpg";
+    $("doi-ta").alt = "Chú rể Huy Hoàng, cô dâu Hà Thu";
+    document.title = "Thiệp mời cưới " + couple.join(" & ");
+  }
   if (guest) {
     document.querySelectorAll("[data-guest]").forEach((e) => { e.textContent = guest; });
     $("intro-guest").textContent = guest;
     $("intro-to").hidden = false;
     $("f-attend-q").textContent = guest + " sẽ đến chứ?";
-    document.title = "Kính mời " + guest + " · " + C.bride.name + " & " + C.groom.name;
+    document.title = "Kính mời " + guest + " · " + couple.join(" & ");
   }
   const ev = C.events[0]; // tiệc chính, dùng cho ngày giờ và địa chỉ trên thiệp
   const day = parts(ev.datetime);
 
   // ----- Phong bì: chạm một lần thì mở rồi tự vào thiệp, chạm thêm lần nữa thì vào ngay -----
   const initial = (n) => n.split(" ").pop().charAt(0);
-  $("seal").textContent = initial(C.bride.name) + initial(C.groom.name);
-  $("l-bride").textContent = C.bride.name;
-  $("l-groom").textContent = C.groom.name;
+  $("seal").textContent = couple.map(initial).join("");
+  $("l-name-1").textContent = couple[0];
+  $("l-name-2").textContent = couple[1];
   $("l-date").textContent = pad(day.day) + " · " + pad(day.m) + " · " + day.y;
   $("l-place").textContent = ev.address.split(", ").slice(-2).join(" · ");
   const intro = $("intro");
@@ -243,7 +253,7 @@
   $("f-again").addEventListener("click", () => { $("thanks").hidden = true; form.hidden = false; });
 
   // ----- Hộp mừng cưới -----
-  C.gift.forEach((g) => {
+  (groomFirst ? [...C.gift].reverse() : C.gift).forEach((g) => {
     const box = el("div", "qr");
     box.append(el("p", "qr-label", g.label));
     if (g.qr) {
