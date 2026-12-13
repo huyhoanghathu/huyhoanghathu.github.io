@@ -24,9 +24,11 @@
   const params = new URLSearchParams(location.search);
   // Xem thử trên máy mà link chưa có tên thì hiện tên mẫu. Trên mạng thì không.
   const isPreview = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const guest = (params.get("to") || (isPreview && C.previewGuest) || "").trim();
-  const side = (params.get("ben") || "").toLowerCase();
-  const so = (params.get("so") || "").replace(/\D/g, ""); // số phân biệt khách trùng tên, chỉ ghi vào Sheet
+  // Trang riêng của từng khách (do cong-cu/tao-trang-khach.py tạo) có sẵn tên trong window.KHACH
+  const K = window.KHACH || {};
+  const guest = (params.get("to") || K.to || (isPreview && C.previewGuest) || "").trim();
+  const side = (params.get("ben") || K.ben || "").toLowerCase();
+  const so = (params.get("so") || K.so || "").replace(/\D/g, ""); // số phân biệt khách trùng tên, chỉ ghi vào Sheet
   // {bạn} trong câu chữ đổi thành tên khách, không có tên thì giữ chữ gốc
   const toGuest = (t) => t.replace(/\{([^}]+)\}/g, (_, w) => guest || w);
   // Thiệp nhà trai: tên chú rể đứng trước. Còn lại: tên cô dâu đứng trước
@@ -37,14 +39,12 @@
     document.querySelectorAll(".names").forEach((n) => n.append(n.querySelector(".n-thu")));
     $("doi-ta").src = "hoatiet/doi-ta-trai.jpg";
     $("doi-ta").alt = "Chú rể Huy Hoàng, cô dâu Hà Thu";
-    document.title = "Thiệp mời cưới " + couple.join(" & ");
   }
   if (guest) {
     document.querySelectorAll("[data-guest]").forEach((e) => { e.textContent = guest; });
     $("intro-guest").textContent = guest;
     $("intro-to").hidden = false;
     $("f-attend-q").textContent = guest + " sẽ đến chứ?";
-    document.title = "Kính mời " + guest + " · " + couple.join(" & ");
   }
   const ev = C.events[0]; // tiệc chính, dùng cho ngày giờ và địa chỉ trên thiệp
   const day = parts(ev.datetime);
