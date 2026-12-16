@@ -204,6 +204,21 @@
     fetch(C.rsvpEndpoint).then((r) => r.json()).then((list) => list.forEach((w) => addWish(w))).catch(() => {});
   }
 
+  // ----- Đếm lượt mở thiệp: ghi tên trên link và thời gian vào Sheet, không lấy thông tin gì khác -----
+  // Mở một link có thêm ?khongdem=1 thì máy đó không bị đếm nữa (để cô dâu chú rể tự xem thử)
+  try {
+    if (params.has("khongdem")) localStorage.setItem("khong-dem", "1");
+    if (C.rsvpEndpoint && !isPreview && !localStorage.getItem("khong-dem")) {
+      fetch(C.rsvpEndpoint, {
+        method: "POST",
+        mode: "no-cors",
+        keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ type: "mo", invitedAs: guest + (so ? " (số " + so + ")" : ""), side, page: location.pathname }),
+      }).catch(() => {});
+    }
+  } catch (_) {}
+
   // ----- Xác nhận tham dự -----
   if (guest) $("f-name").value = guest;
   if (side === "gai" || side === "trai") $("f-side").value = side;
